@@ -3,7 +3,7 @@ module github.com/fairwindsops/polaris
 go 1.27.3
 
 require (
-	github.com/fairwindsops/controller-utils v0.3.4
+	github.com/fairwindsops/controller-utils v0.4.1
 	github.com/fatih/color v1.19.0
 	github.com/gorilla/mux v1.8.1
 	github.com/pkg/errors v0.9.1
