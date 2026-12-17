@@ -86,8 +86,8 @@ jobs:
               -e CIRCLE_SHA1 \
               -e CIRCLE_BRANCH \
               -e CIRCLE_TAG \
-              -e GOTOOLCHAIN=auto \
-              goreleaser/goreleaser:v2.20.6 release --snapshot --skip=sign
+                            -e GOTOOLCHAIN=auto \
+                            goreleaser/goreleaser:v2.20.6 release --snapshot --skip=sign
       - run:
           name: Save snapshot amd64 image for e2e
           command: |
@@ -129,8 +129,8 @@ jobs:
               -e CIRCLE_TAG \
               -e CIRCLE_SHA1 \
               -e GO111MODULE=on \
-              -e GOTOOLCHAIN=auto \
-              -e GITHUB_TOKEN \
+                            -e GOTOOLCHAIN=auto \
+                            -e GITHUB_TOKEN \
               -e VAULT_ADDR \
               -e VAULT_TOKEN \
               goreleaser/goreleaser:v2.20.6 release
