@@ -31,11 +31,7 @@ func Execute(ctx context.Context, config config.Configuration, filesPath string,
 		return fmt.Errorf("error getting file info: %v", err)
 	}
 	if fileInfo.IsDir() {
-		baseDir := filesPath
-		if !strings.HasSuffix(filesPath, "/") {
-			baseDir = baseDir + "/"
-		}
-		yamlFiles, err = getYamlFiles(baseDir)
+		yamlFiles, err = getYamlFiles(filesPath)
 		if err != nil {
 			return fmt.Errorf("error getting yaml files from directory: %v", err)
 		}
@@ -148,10 +144,14 @@ func retemplateLine(line string) string {
 func getYamlFiles(rootpath string) ([]string, error) {
 	var list []string
 	err := filepath.Walk(rootpath, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
 		if info.IsDir() {
 			return nil
 		}
-		if filepath.Ext(path) == ".yaml" || filepath.Ext(path) == ".yml" {
+		switch strings.ToLower(filepath.Ext(path)) {
+		case ".yml", ".yaml":
 			list = append(list, path)
 		}
 		return nil
