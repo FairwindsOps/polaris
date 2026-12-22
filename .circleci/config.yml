@@ -136,7 +136,7 @@ jobs:
               goreleaser/goreleaser:v2.20.6 release
   publish-docs:
     docker:
-      - image: cimg/node:26.13.1
+      - image: cimg/node:26.15.1
     steps:
       - checkout
       - run:
