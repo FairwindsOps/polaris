@@ -11,9 +11,9 @@ references:
       command: |
         sudo apt-get update -y && sudo apt-get install -y curl unzip
         cd /tmp
-        curl -LO https://releases.hashicorp.com/vault/2.2.2/vault_2.2.2_linux_amd64.zip
-        echo '5700edf139113609962fe371af7d2a53de8ecb720d545dc39b43de204515d3c4  vault_2.2.2_linux_amd64.zip' | sha256sum -c
-        unzip -o vault_2.2.2_linux_amd64.zip
+        curl -LO https://releases.hashicorp.com/vault/2.2.3/vault_2.2.3_linux_amd64.zip
+        echo '20510e55f84c231b78d216539fa0fc8e0116ce1e67ddd6b0f6d57eb730fc3216  vault_2.2.3_linux_amd64.zip' | sha256sum -c
+        unzip -o vault_2.2.3_linux_amd64.zip
         sudo mv vault /usr/bin/vault
   setup_qemu_binfmt: &setup_qemu_binfmt
     run:
@@ -87,7 +87,7 @@ jobs:
               -e CIRCLE_BRANCH \
               -e CIRCLE_TAG \
                             -e GOTOOLCHAIN=auto \
-                            goreleaser/goreleaser:v2.20.6 release --snapshot --skip=sign
+                            goreleaser/goreleaser:v2.20.7 release --snapshot --skip=sign
       - run:
           name: Save snapshot amd64 image for e2e
           command: |
@@ -133,7 +133,7 @@ jobs:
                             -e GITHUB_TOKEN \
               -e VAULT_ADDR \
               -e VAULT_TOKEN \
-              goreleaser/goreleaser:v2.20.6 release
+              goreleaser/goreleaser:v2.20.7 release
   publish-docs:
     docker:
       - image: cimg/node:26.15.1
@@ -156,9 +156,9 @@ jobs:
             echo "a9ac0d635e97fab65e234ae1519fa6bd2b02d72120bf965a8ff6eaf7611f1833  awscli-exe-linux-x86_64-2.40.2.zip" | sha256sum -c
             unzip awscli-exe-linux-x86_64-2.40.2.zip
             sudo ./aws/install --update
-            curl -LO https://releases.hashicorp.com/vault/2.2.2/vault_2.2.2_linux_amd64.zip
-            echo '5700edf139113609962fe371af7d2a53de8ecb720d545dc39b43de204515d3c4  vault_2.2.2_linux_amd64.zip' | sha256sum -c
-            unzip -o vault_2.2.2_linux_amd64.zip
+            curl -LO https://releases.hashicorp.com/vault/2.2.3/vault_2.2.3_linux_amd64.zip
+            echo '20510e55f84c231b78d216539fa0fc8e0116ce1e67ddd6b0f6d57eb730fc3216  vault_2.2.3_linux_amd64.zip' | sha256sum -c
+            unzip -o vault_2.2.3_linux_amd64.zip
             sudo mv vault /usr/bin/vault
             curl -LO https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_amd64.tar.gz
             echo "09a25baa0e136b8633949e03117fc82cb9e50d10910f988ef17a1305539ebce4  yq_linux_amd64.tar.gz" | sha256sum -c
