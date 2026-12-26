@@ -458,8 +458,9 @@ func (resources *ResourceProvider) addResourcesFromYaml(contents string, expandL
 // prints for more than one object. Any other document is returned unchanged.
 func expandList(contents string) ([]string, error) {
 	list := struct {
-		APIVersion string `json:"apiVersion"`
-		Kind       string `json:"kind"`
+		APIVersion string          `json:"apiVersion"`
+		Kind       string          `json:"kind"`
+		Items      json.RawMessage `json:"items"`
 	}{}
 	err := k8sYaml.NewYAMLOrJSONDecoder(strings.NewReader(contents), 1000).Decode(&list)
 	if err != nil {
@@ -468,16 +469,16 @@ func expandList(contents string) ([]string, error) {
 	if list.APIVersion != "v1" || list.Kind != "List" {
 		return []string{contents}, nil
 	}
+	if len(list.Items) == 0 {
+		return nil, nil
+	}
 
-	items := struct {
-		Items []json.RawMessage `json:"items"`
-	}{}
-	err = k8sYaml.NewYAMLOrJSONDecoder(strings.NewReader(contents), 1000).Decode(&items)
-	if err != nil {
+	var items []json.RawMessage
+	if err := json.Unmarshal(list.Items, &items); err != nil {
 		return nil, err
 	}
 	documents := []string{}
-	for _, item := range items.Items {
+	for _, item := range items {
 		expanded, err := expandList(string(item))
 		if err != nil {
 			return nil, err
