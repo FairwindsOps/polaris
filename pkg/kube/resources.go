@@ -219,7 +219,7 @@ func CreateResourceProviderFromPath(directory string) (*ResourceProvider, error)
 			logrus.Errorf("Error reading file: %v", path)
 			return err
 		}
-		err = resources.addResourcesFromYaml(string(contents))
+		err = resources.addResourcesFromYaml(string(contents), true)
 		if err != nil {
 			logrus.Warnf("skipping %s: cannot add resource from YAML: %v", path, err)
 		}
@@ -236,7 +236,9 @@ func CreateResourceProviderFromPath(directory string) (*ResourceProvider, error)
 // CreateResourceProviderFromYaml returns a new ResourceProvider using the yaml
 func CreateResourceProviderFromYaml(yamlContent string) (*ResourceProvider, error) {
 	resources := newResourceProvider("unknown", "Content", "unknown")
-	err := resources.addResourcesFromYaml(string(yamlContent))
+	// "polaris fix" writes each resource's YAML back to the file, so a List has
+	// to stay in one piece here.
+	err := resources.addResourcesFromYaml(string(yamlContent), false)
 	if err != nil {
 		return nil, err
 	}
@@ -418,25 +420,71 @@ func (resources *ResourceProvider) addResourcesFromReader(reader io.Reader) erro
 		logrus.Errorf("Error reading from %v: %v", reader, err)
 		return err
 	}
-	if err := resources.addResourcesFromYaml(string(contents)); err != nil {
+	if err := resources.addResourcesFromYaml(string(contents), true); err != nil {
 		return err
 	}
 	return nil
 }
 
-func (resources *ResourceProvider) addResourcesFromYaml(contents string) error {
+// addResourcesFromYaml adds every document in contents. With expandLists, the
+// items of a List are added as if each one were its own document.
+func (resources *ResourceProvider) addResourcesFromYaml(contents string, expandLists bool) error {
 	specs := regexp.MustCompile("[\r\n]-+[\r\n]").Split(string(contents), -1)
 	for _, spec := range specs {
 		if strings.TrimSpace(spec) == "" {
 			continue
 		}
-		err := resources.addResourceFromString(spec)
-		if err != nil {
-			logrus.Errorf("Error parsing YAML: (%v)", err)
-			return err
+		documents := []string{spec}
+		if expandLists {
+			var err error
+			documents, err = expandList(spec)
+			if err != nil {
+				logrus.Errorf("Error parsing YAML: (%v)", err)
+				return err
+			}
+		}
+		for _, document := range documents {
+			err := resources.addResourceFromString(document)
+			if err != nil {
+				logrus.Errorf("Error parsing YAML: (%v)", err)
+				return err
+			}
 		}
 	}
 	return nil
+}
+
+// expandList returns the items of a v1 List, which is what "kubectl get -o yaml"
+// prints for more than one object. Any other document is returned unchanged.
+func expandList(contents string) ([]string, error) {
+	list := struct {
+		APIVersion string `json:"apiVersion"`
+		Kind       string `json:"kind"`
+	}{}
+	err := k8sYaml.NewYAMLOrJSONDecoder(strings.NewReader(contents), 1000).Decode(&list)
+	if err != nil {
+		return nil, err
+	}
+	if list.APIVersion != "v1" || list.Kind != "List" {
+		return []string{contents}, nil
+	}
+
+	items := struct {
+		Items []json.RawMessage `json:"items"`
+	}{}
+	err = k8sYaml.NewYAMLOrJSONDecoder(strings.NewReader(contents), 1000).Decode(&items)
+	if err != nil {
+		return nil, err
+	}
+	documents := []string{}
+	for _, item := range items.Items {
+		expanded, err := expandList(string(item))
+		if err != nil {
+			return nil, err
+		}
+		documents = append(documents, expanded...)
+	}
+	return documents, nil
 }
 
 func (resources *ResourceProvider) addResourceFromString(contents string) error {

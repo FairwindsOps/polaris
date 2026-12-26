@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -125,6 +126,71 @@ spec:
 	provider, err := CreateResourceProviderFromPath(dir)
 	require.NoError(t, err)
 	assert.Equal(t, 2, provider.Resources.GetLength())
+}
+
+func TestGetResourcesFromList(t *testing.T) {
+	list := `apiVersion: v1
+kind: List
+items:
+- apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    name: web
+  spec:
+    template:
+      spec:
+        containers:
+        - name: web
+          image: nginx
+- apiVersion: v1
+  kind: Namespace
+  metadata:
+    name: team
+- apiVersion: v1
+  kind: List
+  items:
+  - apiVersion: v1
+    kind: Pod
+    metadata:
+      name: nested
+    spec:
+      containers:
+      - name: nested
+        image: nginx
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: after
+spec:
+  containers:
+  - name: after
+    image: nginx
+`
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "list.yaml"), []byte(list), 0o644))
+	fromPath, err := CreateResourceProviderFromPath(dir)
+	require.NoError(t, err)
+
+	fromReader := newResourceProvider("unknown", "Path", "-")
+	require.NoError(t, fromReader.addResourcesFromReader(strings.NewReader(list)))
+
+	for _, provider := range []*ResourceProvider{fromPath, &fromReader} {
+		assert.Empty(t, provider.Resources["List"])
+		require.Len(t, provider.Resources["apps/Deployment"], 1)
+		assert.Equal(t, "web", provider.Resources["apps/Deployment"][0].PodSpec.Containers[0].Name)
+		require.Len(t, provider.Namespaces, 1)
+		assert.Equal(t, "team", provider.Namespaces[0].Name)
+		require.Len(t, provider.Resources["Pod"], 2)
+		assert.Equal(t, "nested", provider.Resources["Pod"][0].ObjectMeta.GetName())
+		assert.Equal(t, "after", provider.Resources["Pod"][1].ObjectMeta.GetName())
+	}
+
+	// "polaris fix" writes OriginalObjectYAML back, so it must still get the List.
+	fromYaml, err := CreateResourceProviderFromYaml(list)
+	require.NoError(t, err)
+	require.Len(t, fromYaml.Resources["List"], 1)
+	assert.Empty(t, fromYaml.Resources["apps/Deployment"])
 }
 
 func TestGetResourceFromAPI(t *testing.T) {
