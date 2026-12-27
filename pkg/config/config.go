@@ -75,6 +75,10 @@ func mergeConfigFile(customConfigPath string, mergeConfig bool) ([]byte, error) 
 		if err != nil {
 			return nil, err
 		}
+		defer response.Body.Close()
+		if response.StatusCode < http.StatusOK || response.StatusCode >= http.StatusMultipleChoices {
+			return nil, fmt.Errorf("failed to fetch config from %s: unexpected status code %d", customConfigPath, response.StatusCode)
+		}
 		customConfigContent, err = io.ReadAll(response.Body)
 		if err != nil {
 			return nil, err
