@@ -20,6 +20,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/http/httptest"
 	"regexp"
 	"testing"
 	"time"
@@ -134,6 +135,18 @@ func TestConfigFromURL(t *testing.T) {
 	}
 	testParsedConfig(t, &parsedConf)
 
+}
+
+func TestMergeConfigRejectsHTTPError(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = io.WriteString(w, `{"error": "config not found"}`)
+	}))
+	defer server.Close()
+
+	_, err := MergeConfigAndParseFile(server.URL, true)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "unexpected status code 404")
 }
 
 func TestConfigNoServerError(t *testing.T) {
