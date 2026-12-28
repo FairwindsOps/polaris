@@ -143,7 +143,8 @@ func retemplateLine(line string) string {
 
 func getYamlFiles(rootpath string) ([]string, error) {
 	var list []string
-	err := filepath.Walk(rootpath, func(path string, info os.FileInfo, err error) error {
+	// filepath.Walk only follows a symbolic link if the path ends with a separator
+	err := filepath.Walk(rootpath+string(os.PathSeparator), func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}

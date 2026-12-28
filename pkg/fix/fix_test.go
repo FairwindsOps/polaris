@@ -35,6 +35,17 @@ func TestGetYamlFiles(t *testing.T) {
 	}
 }
 
+func TestGetYamlFilesSymlink(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "pod.yaml"), []byte(""), 0o644))
+	link := filepath.Join(t.TempDir(), "link")
+	require.NoError(t, os.Symlink(dir, link))
+
+	files, err := getYamlFiles(link)
+	require.NoError(t, err)
+	assert.Equal(t, []string{filepath.Join(link, "pod.yaml")}, files)
+}
+
 func TestExecuteDirectoryWithoutTrailingSeparator(t *testing.T) {
 	dir := t.TempDir()
 	podYAML := `apiVersion: v1

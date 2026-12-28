@@ -226,7 +226,12 @@ func CreateResourceProviderFromPath(directory string) (*ResourceProvider, error)
 		return nil
 	}
 
-	err := filepath.Walk(directory, visitFile)
+	root := directory
+	if info, err := os.Stat(directory); err == nil && info.IsDir() {
+		// filepath.Walk only follows a symbolic link if the path ends with a separator
+		root += string(os.PathSeparator)
+	}
+	err := filepath.Walk(root, visitFile)
 	if err != nil {
 		return nil, err
 	}
