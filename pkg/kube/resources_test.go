@@ -207,3 +207,20 @@ func TestGetResourceFromAPI(t *testing.T) {
 		})
 	}
 }
+
+func TestSpecFieldsThatAreNotMaps(t *testing.T) {
+	for name, content := range map[string]string{
+		"template name": "apiVersion: example.com/v1\nkind: Thing\nmetadata:\n  name: test\nspec:\n  template: my-template\n",
+		"empty spec":    "apiVersion: v1\nkind: Thing\nmetadata:\n  name: test\nspec:\n",
+	} {
+		t.Run(name, func(t *testing.T) {
+			provider, err := CreateResourceProviderFromYaml(content)
+			require.NoError(t, err)
+			require.Equal(t, 1, provider.Resources.GetLength())
+			for _, resources := range provider.Resources {
+				assert.Nil(t, resources[0].PodSpec)
+				assert.Nil(t, resources[0].PodTemplate)
+			}
+		})
+	}
+}
