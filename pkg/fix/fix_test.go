@@ -51,3 +51,21 @@ spec:
 	err := Execute(context.Background(), config.Configuration{}, dir, false)
 	require.NoError(t, err)
 }
+
+func TestExecuteKeepsAllDocuments(t *testing.T) {
+	pod := func(name string) string {
+		return "apiVersion: v1\nkind: Pod\nmetadata:\n  name: " + name + "\nspec:\n  hostPID: true\n  containers:\n  - name: app\n    image: nginx\n"
+	}
+	file := filepath.Join(t.TempDir(), "pods.yaml")
+	require.NoError(t, os.WriteFile(file, []byte(pod("one")+"--- # second\n"+pod("two")), 0644))
+
+	c, err := config.MergeConfigAndParseFile("", false)
+	require.NoError(t, err)
+	require.NoError(t, Execute(context.Background(), c, file, false, "hostPIDSet"))
+
+	fixed, err := os.ReadFile(file)
+	require.NoError(t, err)
+	assert.Contains(t, string(fixed), "name: one")
+	assert.Contains(t, string(fixed), "name: two")
+	assert.NotContains(t, string(fixed), "hostPID: true")
+}

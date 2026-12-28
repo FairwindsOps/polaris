@@ -424,8 +424,11 @@ func (resources *ResourceProvider) addResourcesFromReader(reader io.Reader) erro
 	return nil
 }
 
+// documentSeparator matches the line between two YAML documents, which can end with spaces or a comment
+var documentSeparator = regexp.MustCompile("[\r\n]-{3,}[ \t]*(#[^\r\n]*)?[\r\n]")
+
 func (resources *ResourceProvider) addResourcesFromYaml(contents string) error {
-	specs := regexp.MustCompile("[\r\n]-+[\r\n]").Split(string(contents), -1)
+	specs := documentSeparator.Split(contents, -1)
 	for _, spec := range specs {
 		if strings.TrimSpace(spec) == "" {
 			continue

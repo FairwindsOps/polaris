@@ -207,3 +207,25 @@ func TestGetResourceFromAPI(t *testing.T) {
 		})
 	}
 }
+
+func TestDocumentSeparators(t *testing.T) {
+	first := "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: first\ndata:\n  key: value"
+	second := "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: second\n"
+	for _, separator := range []string{"\n---\n", "\n--- \n", "\n---\t\n", "\n--- # comment\n", "\r\n---\r\n", "\r\n--- # comment\r\n"} {
+		t.Run(fmt.Sprintf("%q", separator), func(t *testing.T) {
+			provider, err := CreateResourceProviderFromYaml(first + separator + second)
+			require.NoError(t, err)
+			require.Len(t, provider.Resources["ConfigMap"], 2)
+			assert.Equal(t, "first", provider.Resources["ConfigMap"][0].ObjectMeta.GetName())
+			assert.Equal(t, "second", provider.Resources["ConfigMap"][1].ObjectMeta.GetName())
+		})
+	}
+}
+
+func TestDashIsNotADocumentSeparator(t *testing.T) {
+	provider, err := CreateResourceProviderFromYaml("apiVersion: v1\nkind: Endpoints\nmetadata:\n  name: first\nsubsets:\n-\n  ports:\n  - port: 80\n")
+	require.NoError(t, err)
+	require.Len(t, provider.Resources["Endpoints"], 1)
+	assert.Contains(t, provider.Resources["Endpoints"][0].Resource.Object, "subsets")
+	assert.NotNil(t, provider.Resources["Endpoints"][0].Resource.Object["subsets"])
+}
