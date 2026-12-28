@@ -207,3 +207,17 @@ func TestGetResourceFromAPI(t *testing.T) {
 		})
 	}
 }
+
+func TestGetResourcesFromSymlinkedDirectory(t *testing.T) {
+	target, err := filepath.Abs("./test_files/test_2")
+	require.NoError(t, err)
+	link := filepath.Join(t.TempDir(), "link")
+	require.NoError(t, os.Symlink(target, link))
+
+	want, err := CreateResourceProviderFromPath(target)
+	require.NoError(t, err)
+	got, err := CreateResourceProviderFromPath(link)
+	require.NoError(t, err)
+	assert.NotZero(t, got.Resources.GetLength())
+	assert.Equal(t, want.Resources.GetLength(), got.Resources.GetLength())
+}
