@@ -189,6 +189,12 @@ func ApplyAllSchemaChecksToAllResources(ctx context.Context, conf *config.Config
 		if err != nil {
 			return results, err
 		}
+		// Manifests created with kubectl create can set metadata.generateName and
+		// leave metadata.name empty. Report them under the generateName prefix
+		// instead of dropping every finding for them.
+		if result.Name == "" {
+			result.Name = resource.ObjectMeta.GetGenerateName()
+		}
 		if result.Kind != "" && result.Name != "" {
 			results = append(results, result)
 		}
