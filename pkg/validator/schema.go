@@ -407,6 +407,12 @@ func applySchemaCheck(ctx context.Context, conf *config.Configuration, checkID s
 		}
 		if test.ResourceProvider == nil {
 			logrus.Warnf("no ResourceProvider available, check %s will not work in this context (e.g. admission control)", checkID)
+			if passes {
+				// The additional validators were never evaluated, so the
+				// check must not be reported as passing. Omit it instead.
+				// A check that already failed keeps its failure result.
+				return nil, nil
+			}
 			break
 		}
 		resources := test.ResourceProvider.Resources[groupkind]

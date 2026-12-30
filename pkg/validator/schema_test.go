@@ -19,10 +19,12 @@ import (
 	"testing"
 
 	conf "github.com/fairwindsops/polaris/pkg/config"
+	"github.com/fairwindsops/polaris/pkg/kube"
 
 	"github.com/stretchr/testify/assert"
 	corev1 "k8s.io/api/core/v1"
 	"k8s.io/apimachinery/pkg/api/resource"
+	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 )
 
 var customCheckExemptions = `
@@ -275,4 +277,41 @@ func TestValidateCustomCheckExemptions(t *testing.T) {
 		},
 	}
 	testValidate(t, &container, &customCheckExemptions, "notexempt", expectedDangers, expectedWarnings, expectedSuccesses)
+}
+
+func TestAdditionalValidatorsNilResourceProvider(t *testing.T) {
+	parsedConf, err := conf.Parse([]byte("checks:\n  clusterrolebindingClusterAdmin: danger\n"))
+	assert.NoError(t, err)
+
+	makeBinding := func(roleName string) kube.GenericResource {
+		unst := unstructured.Unstructured{Object: map[string]any{
+			"apiVersion": "rbac.authorization.k8s.io/v1",
+			"kind":       "ClusterRoleBinding",
+			"metadata":   map[string]any{"name": "test-binding"},
+			"roleRef": map[string]any{
+				"apiGroup": "rbac.authorization.k8s.io",
+				"kind":     "ClusterRole",
+				"name":     roleName,
+			},
+		}}
+		res, err := kube.NewGenericResourceFromUnstructured(unst, nil)
+		assert.NoError(t, err)
+		return res
+	}
+
+	// Primary schema passes, but the additional validators cannot run
+	// without a ResourceProvider: the check must be omitted, not
+	// reported as Success=true.
+	result, err := ApplyAllSchemaChecks(context.Background(), &parsedConf, nil, makeBinding("edit"))
+	assert.NoError(t, err)
+	_, ok := result.Results["clusterrolebindingClusterAdmin"]
+	assert.False(t, ok, "unevaluated check should be omitted when ResourceProvider is nil")
+
+	// A check that already failed on its primary schema keeps its
+	// failure result even without a ResourceProvider.
+	result, err = ApplyAllSchemaChecks(context.Background(), &parsedConf, nil, makeBinding("cluster-admin"))
+	assert.NoError(t, err)
+	msg, ok := result.Results["clusterrolebindingClusterAdmin"]
+	assert.True(t, ok)
+	assert.False(t, msg.Success)
 }
