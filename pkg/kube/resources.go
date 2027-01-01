@@ -424,8 +424,9 @@ func (resources *ResourceProvider) addResourcesFromReader(reader io.Reader) erro
 	return nil
 }
 
-// documentSeparator matches the line between two YAML documents, which can end with spaces or a comment
-var documentSeparator = regexp.MustCompile("[\r\n]-{3,}[ \t]*(#[^\r\n]*)?[\r\n]")
+// documentSeparator matches a line that starts a YAML document: exactly three dashes, which can be
+// followed by spaces or a comment. The line alone is matched, so separators can follow each other.
+var documentSeparator = regexp.MustCompile(`(?m)^---[ \t]*(#[^\r\n]*)?\r?$`)
 
 func (resources *ResourceProvider) addResourcesFromYaml(contents string) error {
 	specs := documentSeparator.Split(contents, -1)

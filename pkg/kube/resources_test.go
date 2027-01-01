@@ -222,6 +222,12 @@ func TestDocumentSeparators(t *testing.T) {
 	}
 }
 
+func TestDocumentSeparatorMatchesWholeLines(t *testing.T) {
+	assert.Equal(t, []string{"a\n", "\n", "\nb"}, documentSeparator.Split("a\n---\n---\nb", -1), "consecutive separators")
+	assert.Equal(t, []string{"", "\na"}, documentSeparator.Split("---\na", -1), "a separator on the first line")
+	assert.Equal(t, []string{"a\n----\nb"}, documentSeparator.Split("a\n----\nb", -1), "four dashes")
+}
+
 func TestDashIsNotADocumentSeparator(t *testing.T) {
 	provider, err := CreateResourceProviderFromYaml("apiVersion: v1\nkind: Endpoints\nmetadata:\n  name: first\nsubsets:\n-\n  ports:\n  - port: 80\n")
 	require.NoError(t, err)
